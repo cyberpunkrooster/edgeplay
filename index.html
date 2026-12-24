@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Edgeplay</title>
+<style>html,body{margin:0;height:100%;background:#0f1218;color:#f1f3f6;font:30px "Segoe UI",system-ui,sans-serif}#tdboot{padding:60px;line-height:1.5;max-width:1100px}#tdboot a{color:#ffb454}</style>
+</head>
+<body>
+<div id="tdboot"></div>
+<script>
+/* Edgeplay host page. This page is the address a music sign-in comes back to. It has no app
+   code of its own and sends nothing anywhere: the Edgeplay widget (in Corsair iCUE) hands the
+   app over in the address, after #td=, and it is kept in that browser's own storage so the app is
+   still here when the sign-in returns. Opened in an ordinary browser it does nothing. */
+(function () {
+  var HOST = 10;
+  function note(m) { try { console.error("TD| host " + m); } catch (e) {} }
+
+  var params = {}, hash = location.hash.slice(1);
+  if (hash) {
+    hash.split("&").forEach(function (p) { var i = p.indexOf("="); if (i > 0) params[p.slice(0, i)] = p.slice(i + 1); });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+
+  var stored = null;
+  try { stored = localStorage.getItem("td.bundle"); } catch (e) {}
+  if (params.td) {
+    try {
+      var text = new TextDecoder().decode(Uint8Array.from(atob(params.td), function (c) { return c.charCodeAt(0); }));
+      var given = JSON.parse(text);
+      if (given && typeof given.js === "string") {
+        stored = text;
+        try { localStorage.setItem("td.bundle", text); } catch (e) { note("could not keep the app: " + e.name); }
+      }
+    } catch (e) { note("could not read the app from the address: " + e.name); }
+    delete params.td;
+  }
+
+  var bundle = null;
+  try { bundle = stored && JSON.parse(stored); } catch (e) {}
+  if (!bundle) {
+    document.getElementById("tdboot").textContent = "This page belongs to Edgeplay, a music remote widget for Corsair iCUE touchscreens. It only does something when the widget opens it.";
+    return;
+  }
+  note("v" + HOST + " app " + bundle.v + " path=" + location.pathname);
+  window.TD_BOOT = { host: HOST, version: bundle.v, params: params };
+  var style = document.createElement("style"); style.textContent = bundle.css || ""; document.head.appendChild(style);
+  document.body.innerHTML = bundle.html || "";
+  var script = document.createElement("script"); script.textContent = bundle.js; document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>
